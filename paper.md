@@ -21,7 +21,7 @@ bibliography: paper.bib
 
 LecturePad is an open-source, browser-based lecture annotation tool distributed as a single HTML file. It requires no installation, no user account, and no server infrastructure. Educators open the file in any modern browser to annotate PDF slides or write on a whiteboard canvas using pen, text, shape, and pointer tools. LecturePad runs entirely client-side using pdf.js [@pdfjs] for rendering and jsPDF [@jspdf] for export; all data remains on the local machine.
 
-The distinguishing feature of LecturePad is its Type mode, which enables sequential text revelation: educators prepare answer text in advance and reveal it one token at a time during class by pressing the spacebar. English text is revealed word by word; Japanese (and other CJK) text is revealed character by character. This approach implements the segmenting principle of multimedia learning [@mayer2009; @mayer2001], which holds that learners achieve deeper understanding when information is presented in user-paced segments rather than as a continuous unit. A separate presenter window (Present mode) displays only the canvas to the projector, while the educator retains access to the full control interface, including the prepared answer text. Students perceive the text as being typed in real time, while the educator can face the class and speak without interruption.
+In Type mode, the educator prepares answer text in advance and reveals it during class one token at a time, with one press of the spacebar for each token. English text is revealed word by word; Japanese (and other CJK) text is revealed character by character. Type mode follows the segmenting principle of multimedia learning [@mayer2009; @mayer2001], which holds that learners achieve deeper understanding when information is presented in user-paced segments rather than as a continuous unit. A separate presenter window (Present mode) displays only the canvas to the projector, while the educator retains access to the full control interface, including the prepared answer text. Students perceive the text as being typed in real time, while the educator can face the class and speak without interruption.
 
 A problem statement and the worked answer below it are both scaled down when they share one projected screen. LecturePad lets the educator pin the problem statement by dragging a rectangle around it. The pinned statement is shown in a Present window of its own, or in one part of a split window whose other part follows the explanation as it is written.
 
@@ -29,30 +29,13 @@ LecturePad also supports multi-tab workspaces, configurable board sizes, freehan
 
 # Statement of Need
 
-In language and science courses, educators frequently present model answers step by step. Research on active learning demonstrates that engagement improves with incremental information processing [@freeman2014; @prince2004]. Typing answers live introduces errors and forces the educator to face the screen. Presentation software displays pre-made text as a complete block, eliminating the pacing control that the segmenting principle identifies as beneficial [@mayer2009; @brame2016].
+In language and science courses, educators frequently present model answers step by step. Students who engage with the material during class perform better than students who only listen to it [@freeman2014; @prince2004], and a model answer written out word by word on a blackboard gives them time to follow each step. Typing the answer live introduces errors and turns the educator toward the screen. A prepared slide removes both problems, but it shows the answer as one block, and the segmenting principle holds that learners understand more when the presentation is divided into segments that they can follow at their own pace [@mayer2009; @brame2016].
 
-Existing tools such as MetaMoji Note [@metamoji], GoodNotes [@goodnotes], and Xournal++ [@xournalpp] provide freehand drawing and text placement but none offers incremental text revelation. They also require installation, platform-specific licenses, or cloud accounts.
-
-LecturePad addresses these gaps with three combined capabilities not available together in any existing tool: (1) sequential text revelation via spacebar or auto-timer, (2) asymmetric display that hides the control interface from students, and (3) zero infrastructure as a single HTML file requiring no server, account, or installation.
-
-# Key Features
-
-| Feature | Description |
-|---------|-------------|
-| Type mode | Multiple independent text boxes per tab; spacebar or auto-timer revelation; word-by-word for English, character-by-character for CJK; separate popup control window |
-| Present mode | One or more projector windows; each window follows the educator's visible canvas, shows a pinned area such as the problem statement, or splits the screen between the two; cursor position visible to students |
-| Rich text | Per-character color, bold, and italic within a single text box; contentEditable editing with real-time canvas preview |
-| Prompt overlay | Persistent question text at canvas top; configurable colors, opacity, alignment, font size, line height; per-tab settings |
-| Annotation tools | Pen, text, eraser, laser pointer, line, arrow, circle, ellipse, rectangle, rounded rectangle, brackets, image import |
-| Select mode | Multi-select, drag, arrow keys, corner-handle resize, scale slider, lock/unlock, copy/paste across pages |
-| PDF workflow | Open PDF, annotate, export annotated PDF; session save/restore as JSON with per-tab Type boxes and Prompt |
-| Board sizes | 4:3, 16:9, A4, A4 Landscape, Letter, Letter Landscape; grid overlay; add pages |
-| Tabs | Rename (double-click), reorder (drag), pop out to window; per-tab annotations, Type boxes, and Prompt |
-| Cross-platform | PWA on any browser (Mac/Win/Linux/Chromebook/iPad/Android); optional iPad native app via WKWebView |
+LecturePad was written to let an educator who teaches from a projected screen set the pace at which a model answer appears, as on a blackboard. The prepared answer is revealed at the pace of the explanation, and the controls and the prepared text stay on the screen of the educator. The whole application is one HTML file that opens in a browser without installation, account or server.
 
 # State of the Field
 
-PowerPoint and Keynote remain the dominant lecture tools but lack real-time annotation and incremental text display. MetaMoji Note [@metamoji] and GoodNotes [@goodnotes] provide tablet-based pen input and PDF annotation but require platform-specific installation and paid licenses; neither supports sequential text revelation. Xournal++ [@xournalpp] is an open-source desktop alternative for pen-based annotation but similarly lacks timed text display. None of these tools combines sequential text revelation with asymmetric display in a zero-infrastructure package.
+PowerPoint and Keynote can animate text by word, but the animation is built into a slide before the lecture, and the interval between words is set by a timer rather than by the presenter. MetaMoJi Note [@metamoji] and GoodNotes [@goodnotes] provide pen input and PDF annotation on tablets and require platform-specific installation and paid licenses. Xournal++ [@xournalpp] is an open-source desktop application for pen-based annotation. None of these three tools reveals prepared text token by token on a page that is being annotated.
 
 # Software Design
 
@@ -64,11 +47,11 @@ Text annotations use a runs-based data model where each annotation contains an a
 
 # Research Impact Statement
 
-LecturePad has been used in English composition and pharmaceutical science courses at Kyoto Pharmaceutical University. Type mode enables word-by-word presentation of model answers synchronized with verbal explanation, a style of instruction previously possible only with a physical blackboard. This is relevant to any discipline where stepwise text presentation is pedagogically valuable, including language instruction, mathematics, and programming. By requiring no installation or accounts, LecturePad lowers adoption barriers for educators without institutional IT support.
+LecturePad has been used in English composition and pharmaceutical science courses at Kyoto Pharmaceutical University. In these courses, model answers were revealed word by word in step with the spoken explanation, in the way that they would be written on a blackboard. Courses in which answers are built up line by line, such as mathematics and programming, can use Type mode in the same way. LecturePad needs no installation or account, and an educator without institutional IT support can start using it by opening one file.
 
 # AI Usage Disclosure
 
-An AI assistant (Claude, Anthropic) was used for code organization and English editing of the manuscript. The software concept, architectural design, feature specifications, and all pedagogical rationale originate entirely from the author based on over twenty years of teaching experience. The author takes full responsibility for the software and the manuscript.
+Generative AI (Claude, Anthropic; Claude Opus models) was used to implement in JavaScript the features specified by the author and to edit the English of this manuscript. The software concept, the architecture, the specification of every feature and the pedagogical rationale come from the author, based on more than twenty years of teaching. The author tested each change in class, reviewed and modified all AI-generated code and text, and takes full responsibility for the software and the manuscript.
 
 # Software Availability and Use
 
