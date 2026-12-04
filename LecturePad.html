@@ -17,7 +17,7 @@
   :root{--bg:#101014;--sf:#1c1c22;--sf2:#27272f;--sf3:#32323c;--ac:#3b9eff;--ach:#5eb4ff;--tx:#d8d8e4;--txd:#6e6e88;--dng:#f04848;--ok:#3dcf6e;--rad:6px}
   body{font-family:'IBM Plex Sans',sans-serif;background:var(--bg);color:var(--tx);height:100vh;display:flex;flex-direction:column;overflow:hidden;user-select:none}
 
-  .tab-bar{display:flex;background:var(--bg);border-bottom:1px solid #222;overflow-x:auto;flex-shrink:0;min-height:32px;align-items:end;padding:0 8px;gap:2px}
+  .tab-bar{display:flex;background:var(--bg);border-bottom:1px solid #222;overflow-x:auto;flex-shrink:0;min-height:38px;align-items:start;padding:4px 8px 2px;gap:2px}
   .tab{display:flex;align-items:center;gap:5px;padding:5px 14px;font-size:11px;letter-spacing:.3px;color:var(--txd);background:transparent;border:none;border-radius:var(--rad) var(--rad) 0 0;cursor:pointer;white-space:nowrap;font-family:inherit;transition:all .15s;text-transform:uppercase}
   .tab:hover{background:var(--sf);color:var(--tx)}
   .tab.active{background:var(--sf);color:var(--ac);font-weight:600}
@@ -104,6 +104,7 @@
   <button class="b" id="btnEllipse" title="Ellipse">⬭</button>
   <button class="b" id="btnRect" title="Rectangle">▭</button>
   <button class="b" id="btnRRect" title="Rounded Rectangle">▢</button>
+  <button class="b" id="btnBracket" title="Bracket (B)">( )</button>
   <button class="b" id="btnImg" title="Insert image">🖼</button>
   <input type="file" id="imgInput" accept="image/*" style="display:none">
   <div class="sep"></div>
@@ -119,6 +120,9 @@
   <button class="b dng" id="btnClearAll">Clear all</button>
   <div style="flex:1"></div>
   <button class="b" id="btnPresent" style="background:var(--ok);color:#fff">⛶ Present</button>
+  <button class="b" id="btnPresentAdd" title="Open another Present window">＋</button>
+  <button class="b" id="btnPin" title="Pin: drag a rectangle on the page (click = whole visible area, Esc = cancel). Shown by Present windows in Pinned or Split mode">📌 Pin</button>
+  <button class="b" id="btnUnpin" title="Clear the pinned view" style="display:none">✕</button>
   <div class="sep"></div>
   <button class="b" id="btnGrid" title="Toggle grid">Grid</button>
   <select id="boardSize" class="sel" style="font-size:10px" title="Board size">
@@ -178,6 +182,26 @@
   <button class="b on" id="btnTAJ" title="Justify" style="min-width:22px;font-size:10px">⊞</button>
 </div>
 
+<div class="toolbar sub" id="bracketBar" style="display:none">
+  <label style="font-size:10px;color:var(--txd)">Bracket</label>
+  <button class="b bk on" data-kind="paren" title="Parentheses">( )</button>
+  <button class="b bk" data-kind="square" title="Square brackets">[ ]</button>
+  <button class="b bk" data-kind="curly" title="Curly braces">{ }</button>
+  <button class="b bk" data-kind="angle" title="Angle brackets">⟨ ⟩</button>
+  <button class="b bk" data-kind="kikkou" title="Tortoise shell brackets">〔 〕</button>
+  <button class="b bk" data-kind="kagi" title="Corner brackets">「 」</button>
+  <button class="b bk" data-kind="sumi" title="Lenticular brackets">【 】</button>
+  <div class="sep"></div>
+  <label style="font-size:10px;color:var(--txd)">Side</label>
+  <button class="b bs on" data-side="both" title="Both sides (drag to enclose)">Both</button>
+  <button class="b bs" data-side="left" title="Left only">Left</button>
+  <button class="b bs" data-side="right" title="Right only">Right</button>
+  <button class="b bs" data-side="top" title="Over (horizontal, opens downward)">Top</button>
+  <button class="b bs" data-side="bottom" title="Under (horizontal, opens upward)">Bottom</button>
+  <div class="sep"></div>
+  <span style="font-size:10px;color:var(--txd)">Click = default size · Drag = fit to area</span>
+</div>
+
 <div id="revealBar" style="display:none"></div>
 
 <div class="canvas-area">
@@ -191,10 +215,16 @@
     <canvas id="pdfCanvas"></canvas>
     <canvas id="drawCanvas"></canvas>
     <div class="tov" id="tov"><div id="ta" class="ta-ce" contenteditable="true"></div></div>
+    <div id="pinRect" style="position:absolute;pointer-events:none;z-index:170;display:none;border:2px dashed #f0a020;background:rgba(240,160,32,0.12)"></div>
     <div id="revCursor" style="position:absolute;pointer-events:none;z-index:160;display:none">
       <div style="width:2px;height:28px;background:var(--ac);animation:blink 1s step-end infinite"></div>
     </div>
   </div>
+</div>
+
+<div id="pinPanel" style="display:none;position:fixed;right:16px;bottom:48px;z-index:500;width:360px;height:200px;min-width:160px;min-height:22px;background:#0a0a0e;border:1px solid #3a3a44;border-radius:6px;box-shadow:0 4px 20px rgba(0,0,0,.5);overflow:hidden;resize:both">
+  <div id="pinHead" style="height:22px;display:flex;align-items:center;gap:6px;padding:0 4px 0 8px;font-size:10px;color:var(--txd);cursor:move;background:var(--sf2);user-select:none">📌 Pinned — point here (shown only in the pinned view)<span style="flex:1"></span><button id="pinMin" class="b" style="height:18px;min-width:18px;padding:0 4px" title="Minimize">–</button></div>
+  <canvas id="pinView" style="display:block;cursor:crosshair;touch-action:none"></canvas>
 </div>
 
 <div class="pbar" id="pbar" style="display:none">
@@ -380,6 +410,7 @@ $('#tabReset').onclick=()=>{
   if(!confirm('Clear all saved data and reload?')) return;
   if(typeWin&&!typeWin.closed) typeWin.close();
   if(presWin&&!presWin.closed) presWin.close();
+  presWins.forEach(w=>{if(w&&!w.closed)w.close();});
   const req=indexedDB.deleteDatabase(AS_DB);
   req.onsuccess=()=>location.reload();
   req.onerror=()=>location.reload();
@@ -405,7 +436,8 @@ window.S=S; // expose for Present window and Type popup
 window.REV=null; // will be set after REV is defined
 
 /* ── Colors ── */
-const SHAPES=['line','arrow','circle','ellipse','rect','rrect'];
+const SHAPES=['line','arrow','circle','ellipse','rect','rrect','bracket'];
+S.bracketKind='paren';S.bracketSide='both';
 function toolColorKey(t){
   if(t==='pen'||SHAPES.includes(t)) return 'penColor';
   if(t==='text') return 'textColor';
@@ -447,11 +479,12 @@ function setTool(t){
   // Don't destroy reveal state - just stop auto timer. User can resume by switching back to reveal.
   if(t!=='reveal') stopRevealAuto();
   if(t!=='select'){selectHover=-1;S.selectSet.clear();S.scaleSnap=null;$('#scaleG').style.display='none';$('#btnLock').style.display='none';}
-  ['btnSelect','btnPen','btnLaser','btnText','btnReveal','btnEraser','btnLine','btnArrow','btnCircle','btnEllipse','btnRect','btnRRect'].forEach(id=>$('#'+id).classList.remove('on'));
-  const m={select:'btnSelect',pen:'btnPen',laser:'btnLaser',text:'btnText',reveal:'btnReveal',eraser:'btnEraser',line:'btnLine',arrow:'btnArrow',circle:'btnCircle',ellipse:'btnEllipse',rect:'btnRect',rrect:'btnRRect'};
+  ['btnSelect','btnPen','btnLaser','btnText','btnReveal','btnEraser','btnLine','btnArrow','btnCircle','btnEllipse','btnRect','btnRRect','btnBracket'].forEach(id=>$('#'+id).classList.remove('on'));
+  const m={select:'btnSelect',pen:'btnPen',laser:'btnLaser',text:'btnText',reveal:'btnReveal',eraser:'btnEraser',line:'btnLine',arrow:'btnArrow',circle:'btnCircle',ellipse:'btnEllipse',rect:'btnRect',rrect:'btnRRect',bracket:'btnBracket'};
   if(m[t]) $('#'+m[t]).classList.add('on');
   dC.style.cursor=t==='select'?'default':t==='text'||t==='reveal'?'text':t==='eraser'?'grab':'crosshair';
   $('#fadeG').style.display=t==='laser'?'flex':'none';
+  $('#bracketBar').style.display=t==='bracket'?'flex':'none';
   $('#textBar').style.display=(t==='text'||t==='reveal')?'flex':'none';
   $('#revealBar').style.display='none'; // hidden div, not used
   if(t==='reveal') openTypeWindow();
@@ -547,6 +580,17 @@ $('#btnEraser').onclick=()=>setTool('eraser');
 $('#btnLine').onclick=()=>setTool('line');$('#btnArrow').onclick=()=>setTool('arrow');
 $('#btnCircle').onclick=()=>setTool('circle');$('#btnEllipse').onclick=()=>setTool('ellipse');
 $('#btnRect').onclick=()=>setTool('rect');$('#btnRRect').onclick=()=>setTool('rrect');
+$('#btnBracket').onclick=()=>setTool('bracket');
+$$('#bracketBar .bk').forEach(b=>b.onclick=()=>{
+  S.bracketKind=b.dataset.kind;
+  $$('#bracketBar .bk').forEach(x=>x.classList.toggle('on',x===b));
+  if(S.tool!=='bracket') setTool('bracket');
+});
+$$('#bracketBar .bs').forEach(b=>b.onclick=()=>{
+  S.bracketSide=b.dataset.side;
+  $$('#bracketBar .bs').forEach(x=>x.classList.toggle('on',x===b));
+  if(S.tool!=='bracket') setTool('bracket');
+});
 
 // Image import
 $('#btnImg').onclick=()=>$('#imgInput').click();
@@ -890,6 +934,8 @@ function mergeLineRuns(tokens){
 
 /* ── Render ── */
 async function renderPage(){
+  S._rendering=(S._rendering||0)+1;
+  try{
   if(S.workspace==='whiteboard'){
     const w=WB_W,h=WB_H;
     pC.width=w;pC.height=h;dC.width=w;dC.height=h;dC.style.width=w+'px';dC.style.height=h+'px';
@@ -902,6 +948,7 @@ async function renderPage(){
     await pg.render({canvasContext:pX,viewport:vp}).promise;
   }else return;
   replay();updPI();applyZoom();
+  }finally{S._rendering--;}
 }
 function applyZoom(){
   const w=dC.width*S.zoom, h=dC.height*S.zoom;
@@ -1116,6 +1163,7 @@ function drawTxt(a){
   const lhm=a.lh||1.25;
   const lh=a.fontSize*lhm;
   const lines=wrapRuns(dX,a.runs,maxW,a.font,a.fontSize);
+  let inkL=Infinity,inkR=-Infinity;
   lines.forEach((lineRuns,i)=>{
     const ly=a.y+(i+1)*lh;
     // Measure total line width for alignment
@@ -1142,6 +1190,7 @@ function drawTxt(a){
           totalWordW+=dX.measureText(w.text).width;
         });
         const gap=(maxW-totalWordW)/(nonSpaceWords.length-1);
+        inkL=Math.min(inkL,a.x);inkR=Math.max(inkR,a.x+maxW);
         let wx=a.x;
         let nsIdx=0;
         for(const w of wordEntries){
@@ -1153,6 +1202,7 @@ function drawTxt(a){
           nsIdx++;
         }
       }else{
+        inkL=Math.min(inkL,a.x);inkR=Math.max(inkR,a.x+totalW);
         let wx=a.x;
         lineRuns.forEach(r=>{
           dX.fillStyle=r.color;
@@ -1165,6 +1215,7 @@ function drawTxt(a){
       let offsetX=0;
       if(a.align==='center') offsetX=(maxW-totalW)/2;
       else if(a.align==='right') offsetX=maxW-totalW;
+      inkL=Math.min(inkL,a.x+offsetX);inkR=Math.max(inkR,a.x+offsetX+totalW);
       let wx=a.x+offsetX;
       lineRuns.forEach(r=>{
         dX.fillStyle=r.color;
@@ -1175,12 +1226,14 @@ function drawTxt(a){
     }
   });
   a._w=maxW;a._h=lines.length*lh;
+  if(inkR>inkL){a._inkL=inkL;a._inkR=inkR;}
   dX.restore();
 }
 function drawShape(a,ctx,r){
   ctx=ctx||dX;r=r||1;
   ctx.save();ctx.globalAlpha=a.alpha;ctx.strokeStyle=a.color;ctx.lineWidth=a.lineWidth*r;
   ctx.lineCap='round';ctx.lineJoin='round';
+  if(a.shape==='bracket'){drawBracket(ctx,a,r);ctx.restore();return;}
   const x1=a.x1*r,y1=a.y1*r,x2=a.x2*r,y2=a.y2*r;
   if(a.shape==='line'||a.shape==='arrow'){
     ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();
@@ -1212,6 +1265,92 @@ function drawShape(a,ctx,r){
     ctx.beginPath();ctx.roundRect(Math.min(x1,x2),Math.min(y1,y2),Math.abs(x2-x1),Math.abs(y2-y1),rad);ctx.stroke();
   }
   ctx.restore();
+}
+
+/* ── Brackets ── */
+// Depth (how far the glyph reaches inward from its edge) for a bracket of length L
+function bracketDepth(kind,L){
+  const f={paren:0.16,square:0.12,curly:0.16,angle:0.18,kikkou:0.14,kagi:0.2,sumi:0.22}[kind]||0.16;
+  return Math.max(6,Math.min(L*f,40));
+}
+// Normalize a drag {x1,y1,x2,y2,kind,side} into the stored box. A click gives the default size.
+function bracketBox(d){
+  const side=d.side||'both';
+  const x0=Math.min(d.x1,d.x2),x1=Math.max(d.x1,d.x2),y0=Math.min(d.y1,d.y2),y1=Math.max(d.y1,d.y2);
+  const w=x1-x0,h=y1-y0,cx=(x0+x1)/2,cy=(y0+y1)/2;
+  const def=Math.max(36,Math.round(S.textSize*1.6));
+  const click=Math.hypot(w,h)<=MIN_STROKE;
+  if(side==='both'){
+    if(click){const H=def,W=def*1.5;return{x1:cx-W/2,y1:cy-H/2,x2:cx+W/2,y2:cy+H/2};}
+    const H=Math.max(h,12),D=bracketDepth(d.kind,H),W=Math.max(w,2*D+4);
+    return{x1:x0,y1:y0,x2:x0+W,y2:y0+H};
+  }
+  if(side==='left'||side==='right'){
+    let L=h,top=y0;if(L<=MIN_STROKE){L=def;top=cy-L/2;}
+    const D=bracketDepth(d.kind,L);
+    // the open ends touch the drag line; the glyph reaches outward from it
+    const bx=side==='left'?cx-D:cx;
+    return{x1:bx,y1:top,x2:bx+D,y2:top+L};
+  }
+  let L=w,left=x0;if(L<=MIN_STROKE){L=def;left=cx-L/2;}
+  const D=bracketDepth(d.kind,L);
+  const by=side==='top'?cy-D:cy;
+  return{x1:left,y1:by,x2:left+L,y2:by+D};
+}
+// One bracket glyph. T(u,v) maps u (along the edge, 0..L) and v (depth, 0 = outer, D = inner) to canvas.
+function bracketGlyph(ctx,kind,T,L,D,flip,lw){
+  const P=(u,v)=>T(u,v);
+  ctx.beginPath();
+  const mv=(u,v)=>{const p=P(u,v);ctx.moveTo(p[0],p[1]);};
+  const ln=(u,v)=>{const p=P(u,v);ctx.lineTo(p[0],p[1]);};
+  const qd=(cu,cv,u,v)=>{const c=P(cu,cv),p=P(u,v);ctx.quadraticCurveTo(c[0],c[1],p[0],p[1]);};
+  if(kind==='paren'){mv(0,D);qd(L/2,-D,L,D);ctx.stroke();return;}
+  if(kind==='square'){mv(0,D);ln(0,0);ln(L,0);ln(L,D);ctx.stroke();return;}
+  if(kind==='angle'){mv(0,D);ln(L/2,0);ln(L,D);ctx.stroke();return;}
+  if(kind==='kikkou'){const c=Math.min(L*0.15,D);mv(0,D);ln(c,0);ln(L-c,0);ln(L,D);ctx.stroke();return;}
+  if(kind==='kagi'){if(!flip){mv(0,D);ln(0,0);ln(L,0);}else{mv(0,0);ln(L,0);ln(L,D);}ctx.stroke();return;}
+  if(kind==='curly'){
+    const r=Math.min(D/2,L/4);
+    mv(0,D);qd(0,D/2,r,D/2);ln(L/2-r,D/2);qd(L/2,D/2,L/2,0);
+    qd(L/2,D/2,L/2+r,D/2);ln(L-r,D/2);qd(L,D/2,L,D);ctx.stroke();return;
+  }
+  if(kind==='sumi'){
+    // filled lenticular bracket; arms are as thick as the stroke
+    const t=Math.max(lw,D*0.18);
+    mv(0,0);ln(0,D);ln(t,D);qd(L/2,-D*0.15,L-t,D);ln(L,D);ln(L,0);ctx.closePath();ctx.fill();return;
+  }
+}
+// The bracket's lines as point lists, by replaying drawBracket into a recorder
+function bracketPolylines(a){
+  const lines=[];let cur=null,last=[0,0];
+  const rec={beginPath(){},stroke(){},fill(){},fillStyle:'',
+    moveTo(x,y){cur=[[x,y]];lines.push(cur);last=[x,y];},
+    lineTo(x,y){if(cur)cur.push([x,y]);last=[x,y];},
+    quadraticCurveTo(cx,cy,x,y){const x0=last[0],y0=last[1];
+      for(let i=1;i<=10;i++){const t=i/10,u=1-t;cur.push([u*u*x0+2*u*t*cx+t*t*x,u*u*y0+2*u*t*cy+t*t*y]);}last=[x,y];},
+    closePath(){if(cur&&cur.length)cur.push(cur[0]);}};
+  drawBracket(rec,a,1);
+  return lines;
+}
+function drawBracket(ctx,a,r){
+  const X0=Math.min(a.x1,a.x2),X1=Math.max(a.x1,a.x2),Y0=Math.min(a.y1,a.y2),Y1=Math.max(a.y1,a.y2);
+  const w=X1-X0,h=Y1-Y0,kind=a.kind||'paren',side=a.side||'both';
+  const x0=X0*r,x1=X1*r,y0=Y0*r,y1=Y1*r;
+  ctx.fillStyle=a.color;
+  const lw=a.lineWidth*r;
+  if(side==='both'){
+    const D=Math.min(bracketDepth(kind,h),w/2)*r,L=h*r;
+    bracketGlyph(ctx,kind,(u,v)=>[x0+v,y0+u],L,D,false,lw);
+    bracketGlyph(ctx,kind,(u,v)=>[x1-v,y0+u],L,D,true,lw);
+  }else if(side==='left'){
+    bracketGlyph(ctx,kind,(u,v)=>[x0+v,y0+u],h*r,w*r,false,lw);
+  }else if(side==='right'){
+    bracketGlyph(ctx,kind,(u,v)=>[x1-v,y0+u],h*r,w*r,true,lw);
+  }else if(side==='top'){
+    bracketGlyph(ctx,kind,(u,v)=>[x0+u,y0+v],w*r,h*r,false,lw);
+  }else if(side==='bottom'){
+    bracketGlyph(ctx,kind,(u,v)=>[x0+u,y1-v],w*r,h*r,true,lw);
+  }
 }
 
 /* ── Drawing ── */
@@ -1276,6 +1415,7 @@ function hitResizeCorner(pos){
 }
 
 dC.addEventListener('mousedown',e=>{
+  if(S._pinPick){const p=gP(e);S._pinDrag={a:p,b:p};S.drawing=true;return;}
   if(S.tool==='select'&&S.showPrompt&&S.promptText){
     const pos=gP(e);
     if(hitPrompt(pos)){
@@ -1377,10 +1517,11 @@ dC.addEventListener('mousedown',e=>{
     else openNewText(e);
     return;
   }
-  if(S.tool==='eraser'){eraseAt(e);S.drawing=true;return;}
+  if(S.tool==='eraser'){eraseBegin();eraseAt(e);S.drawing=true;return;}
   if(SHAPES.includes(S.tool)){
     S.drawing=true;const pos=gP(e);
     shapeDrag={shape:S.tool,x1:pos.x,y1:pos.y,x2:pos.x,y2:pos.y,color:S.color,lineWidth:S.lineWidth,alpha:S.alpha};
+    if(S.tool==='bracket'){shapeDrag.kind=S.bracketKind;shapeDrag.side=S.bracketSide;}
     return;
   }
   S.drawing=true;const pos=gP(e);
@@ -1390,6 +1531,7 @@ dC.addEventListener('mousedown',e=>{
 
 dC.addEventListener('mousemove',e=>{
   const cp=gP(e);S.cursorX=cp.x;S.cursorY=cp.y;
+  if(S._pinPick){if(S._pinDrag){S._pinDrag.b=cp;showPinRect(S._pinDrag.a,cp);}return;}
   if(S.tool==='select'&&!S.drawing&&S.showPrompt&&S.promptText){
     const pos=gP(e);if(hitPrompt(pos)){dC.style.cursor='move';return;}
   }
@@ -1457,7 +1599,8 @@ dC.addEventListener('mousemove',e=>{
   if(SHAPES.includes(S.tool)&&shapeDrag){
     const pos=gP(e);shapeDrag.x2=pos.x;shapeDrag.y2=pos.y;
     replay(); // redraw existing annotations
-    drawShape({type:'shape',...shapeDrag}); // preview
+    if(shapeDrag.shape==='bracket'){if(Math.hypot(shapeDrag.x2-shapeDrag.x1,shapeDrag.y2-shapeDrag.y1)>MIN_STROKE) drawShape({type:'shape',...shapeDrag,...bracketBox(shapeDrag)});}
+    else drawShape({type:'shape',...shapeDrag}); // preview
     return;
   }
   if((S.tool==='pen'||S.tool==='laser')&&curStr){
@@ -1476,6 +1619,15 @@ dC.addEventListener('mousemove',e=>{
 });
 
 function finStr(){
+  if(S._eraseBefore!==undefined) eraseEnd();
+  if(S._pinPick){
+    const d=S._pinDrag;S.drawing=false;
+    if(!d) return;
+    const w=Math.abs(d.b.x-d.a.x),h=Math.abs(d.b.y-d.a.y);
+    if(w<10||h<10) setPin(visibleCanvasRect());
+    else setPin({x:Math.min(d.a.x,d.b.x),y:Math.min(d.a.y,d.b.y),w,h});
+    endPinPick();return;
+  }
   if(S._promptDrag){S._promptDrag=null;S.drawing=false;return;}
   if(S._revDrag){S._revDrag=null;S.drawing=false;return;}
   if(resizeDrag){resizeDrag=null;S.drawing=false;autoSave();return;}
@@ -1484,6 +1636,11 @@ function finStr(){
     selectDrag=null;S.drawing=false;return;
   }
   if(S.tool==='text'&&textDrag){if(!textDrag.moved) openEditText(textDrag.idx);textDrag=null;S.drawing=false;return;}
+  if(S.tool==='bracket'&&shapeDrag){
+    const b=bracketBox(shapeDrag);
+    pushAn({type:'shape',shape:'bracket',kind:shapeDrag.kind,side:shapeDrag.side,x1:b.x1,y1:b.y1,x2:b.x2,y2:b.y2,color:shapeDrag.color,lineWidth:shapeDrag.lineWidth,alpha:shapeDrag.alpha});
+    shapeDrag=null;S.drawing=false;replay();return;
+  }
   if(SHAPES.includes(S.tool)&&shapeDrag){
     const dx=shapeDrag.x2-shapeDrag.x1,dy=shapeDrag.y2-shapeDrag.y1;
     if(Math.hypot(dx,dy)>MIN_STROKE){
@@ -1537,15 +1694,36 @@ function distToSeg(px,py,x1,y1,x2,y2){
   const dx=x2-x1,dy=y2-y1,t=Math.max(0,Math.min(1,((px-x1)*dx+(py-y1)*dy)/(dx*dx+dy*dy)));
   return Math.hypot(px-(x1+t*dx),py-(y1+t*dy));
 }
+// Make sure the undo history ends with the state before erasing, then record the state after
+function eraseBegin(){
+  const pg=S.currentPage;
+  if(!S.undoStack[pg])S.undoStack[pg]=[];
+  const st=S.undoStack[pg],cur=JSON.stringify(S.annotations[pg]||[]);
+  if(!(st.length?JSON.stringify(st[st.length-1])===cur:cur==='[]')) st.push(JSON.parse(cur));
+  S._eraseBefore=cur;
+}
+function eraseEnd(){
+  if(S._eraseBefore===undefined) return;
+  const pg=S.currentPage,cur=JSON.stringify(S.annotations[pg]||[]);
+  if(cur!==S._eraseBefore){
+    if(!S.undoStack[pg])S.undoStack[pg]=[];
+    S.undoStack[pg].push(JSON.parse(cur));S.redoStack[pg]=[];autoSave();
+  }
+  S._eraseBefore=undefined;
+}
 function eraseAt(e){
   const pos=gP(e),r=20,pg=S.currentPage,an=S.annotations[pg]||[],b=an.length;
   S.annotations[pg]=an.filter(a=>{
     if(a.locked) return true; // can't erase locked items
     if(a.type==='stroke') return !a.points.some(p=>Math.hypot(p.x-pos.x,p.y-pos.y)<r);
-    if(a.type==='text'){const w=a._w||200,h=a._h||a.fontSize*1.5;return!(pos.x>=a.x-4&&pos.x<=a.x+w+4&&pos.y>=a.y-4&&pos.y<=a.y+h+4);}
+    if(a.type==='text'){const w=a._w||200,h=a._h||a.fontSize*1.5;
+      // only where the letters are (not the whole wrap width)
+      const L=a._inkL!==undefined?a._inkL:a.x,R=a._inkR!==undefined?a._inkR:a.x+w;
+      return!(pos.x>=L-4&&pos.x<=R+4&&pos.y>=a.y-4&&pos.y<=a.y+h+4);}
     if(a.type==='shape'){
       if(a.shape==='line'||a.shape==='arrow') return distToSeg(pos.x,pos.y,a.x1,a.y1,a.x2,a.y2)>r;
       if(a.shape==='circle'){const rad=Math.hypot(a.x2-a.x1,a.y2-a.y1);return Math.abs(Math.hypot(pos.x-a.x1,pos.y-a.y1)-rad)>r;}
+      if(a.shape==='bracket'){const rr=Math.max(8,a.lineWidth);return!bracketPolylines(a).some(l=>l.some((p,i)=>i>0&&distToSeg(pos.x,pos.y,l[i-1][0],l[i-1][1],p[0],p[1])<rr));}
       if(a.shape==='ellipse'){const cx=(a.x1+a.x2)/2,cy=(a.y1+a.y2)/2,rx=Math.abs(a.x2-a.x1)/2,ry=Math.abs(a.y2-a.y1)/2;if(rx<1||ry<1)return true;const n=Math.hypot((pos.x-cx)/rx,(pos.y-cy)/ry);return Math.abs(n-1)*Math.min(rx,ry)>r;}
     }
     if(a.type==='image'){return!(pos.x>=a.x-4&&pos.x<=a.x+a.w+4&&pos.y>=a.y-4&&pos.y<=a.y+a.h+4);}
@@ -2156,7 +2334,314 @@ function startRevealAuto(){
 addRevBox('');
 
 /* ── Present Mode (projector window) ── */
-let presWin=null;
+let presWin=null;const presWins=[];let presCount=0;
+// Visible part of the canvas in the main window, in canvas pixels
+function visibleCanvasRect(){
+  const area=document.querySelector('.canvas-area');
+  if(!area||$('#canvasWrap').style.display==='none'||!dC.width||!dC.height) return null;
+  const aR=area.getBoundingClientRect(),dR=dC.getBoundingClientRect();
+  const vL=Math.max(aR.left,dR.left)-dR.left,vT=Math.max(aR.top,dR.top)-dR.top;
+  const vR=Math.min(aR.right,dR.right)-dR.left,vB=Math.min(aR.bottom,dR.bottom)-dR.top;
+  const vW=vR-vL,vH=vB-vT;
+  if(vW<=0||vH<=0||dR.width<=0||dR.height<=0) return null;
+  const sx=dC.width/dR.width,sy=dC.height/dR.height;
+  return{x:vL*sx,y:vT*sy,w:vW*sx,h:vH*sy};
+}
+// The pinned view is drawn live only while its tab and page are on screen; otherwise windows keep the last snapshot
+function presPinLive(){const p=S.presPin;return !!p&&p.tab===activeTab&&p.page===S.currentPage&&!S._rendering;}
+S.presPin=null;
+function updPinUI(){
+  $('#btnPin').classList.toggle('on',!!S.presPin);
+  $('#btnUnpin').style.display=S.presPin?'inline-flex':'none';
+}
+function setPin(r){
+  if(!r||!activeTab) return;
+  const x=Math.max(0,Math.round(r.x)),y=Math.max(0,Math.round(r.y));
+  const w=Math.min(dC.width-x,Math.round(r.w)),h=Math.min(dC.height-y,Math.round(r.h));
+  if(w<1||h<1) return;
+  S.presPin={tab:activeTab,page:S.currentPage,x,y,w,h};
+  updPinUI();startPinLoop();
+}
+// Pin selection: drag a rectangle on the canvas; a click without dragging pins the whole visible area
+function startPinPick(){
+  if(!activeTab||$('#canvasWrap').style.display==='none') return;
+  S._pinPick=true;S._pinDrag=null;S._pinCursor=dC.style.cursor;dC.style.cursor='crosshair';
+  $('#btnPin').classList.add('on');$('#btnPin').textContent='📌 Drag area…';
+}
+function endPinPick(){
+  S._pinPick=false;S._pinDrag=null;$('#pinRect').style.display='none';
+  dC.style.cursor=S._pinCursor||'';$('#btnPin').textContent='📌 Pin';updPinUI();
+}
+function showPinRect(a,b){
+  const rc=dC.getBoundingClientRect(),k=rc.width/dC.width,el=$('#pinRect');
+  el.style.display='block';
+  el.style.left=Math.min(a.x,b.x)*k+'px';el.style.top=Math.min(a.y,b.y)*k+'px';
+  el.style.width=Math.abs(b.x-a.x)*k+'px';el.style.height=Math.abs(b.y-a.y)*k+'px';
+}
+$('#btnPin').onclick=()=>{if(S._pinPick) endPinPick(); else startPinPick();};
+$('#btnUnpin').onclick=()=>{S.presPin=null;updPinUI();};
+
+/* ── Pinned preview panel: pointing here is drawn only over the pinned view of Present windows ── */
+const pinCache=document.createElement('canvas'),pinCX=pinCache.getContext('2d');
+const pinView=$('#pinView'),pinVX=pinView.getContext('2d');
+S.pinLaser=[];S.pinCursor=null;
+let pinLoopOn=false,pinLastPin=null,pinOK=false,pinCur=null,pinFit=null;
+function pinFitRect(sw,sh,box){const s=Math.min(box.w/sw,box.h/sh);const w=sw*s,h=sh*s;return{x:box.x+(box.w-w)/2,y:box.y+(box.h-h)/2,w,h,s};}
+// Draw the pointer marks (in pinned-area pixels) into a fitted rect d of any canvas; k = device pixel ratio
+function drawPinOverlay(ctx,d,k){
+  const now=Date.now();
+  ctx.save();ctx.beginPath();ctx.rect(d.x,d.y,d.w,d.h);ctx.clip();
+  ctx.lineCap='round';ctx.lineJoin='round';
+  S.pinLaser.forEach(st=>{
+    const age=st.active?0:(now-st.t)/1000,a=Math.max(0,1-age/st.fade);
+    if(a<=0||!st.points.length) return;
+    ctx.globalAlpha=a;ctx.strokeStyle=st.color;ctx.fillStyle=st.color;
+    const lw=Math.max(1,st.width*d.s);
+    if(st.points.length===1){
+      const p=st.points[0];ctx.beginPath();ctx.arc(d.x+p.x*d.s,d.y+p.y*d.s,Math.max(lw*1.5,6*k),0,Math.PI*2);ctx.fill();return;
+    }
+    ctx.lineWidth=lw;ctx.beginPath();
+    st.points.forEach((p,i)=>{const x=d.x+p.x*d.s,y=d.y+p.y*d.s;if(i)ctx.lineTo(x,y);else ctx.moveTo(x,y);});
+    ctx.stroke();
+  });
+  const c=S.pinCursor;
+  if(c){
+    const x=d.x+c.x*d.s,y=d.y+c.y*d.s,r=10*k;
+    ctx.globalAlpha=0.7;ctx.strokeStyle='#3b9eff';ctx.lineWidth=2*k;
+    ctx.beginPath();ctx.moveTo(x-r,y);ctx.lineTo(x+r,y);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(x,y-r);ctx.lineTo(x,y+r);ctx.stroke();
+    ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.stroke();
+  }
+  ctx.restore();
+}
+function pinLoop(){
+  const pin=S.presPin;
+  if(!pin){pinLoopOn=false;$('#pinPanel').style.display='none';S.pinLaser=[];S.pinCursor=null;return;}
+  if(pin!==pinLastPin){pinOK=false;pinLastPin=pin;S.pinLaser=[];}
+  if(presPinLive()){
+    if(pinCache.width!==pin.w||pinCache.height!==pin.h){pinCache.width=pin.w;pinCache.height=pin.h;}
+    pinCX.clearRect(0,0,pin.w,pin.h);
+    pinCX.drawImage(pC,pin.x,pin.y,pin.w,pin.h,0,0,pin.w,pin.h);
+    pinCX.drawImage(dC,pin.x,pin.y,pin.w,pin.h,0,0,pin.w,pin.h);
+    pinOK=true;
+  }
+  const now=Date.now();
+  S.pinLaser=S.pinLaser.filter(st=>st.active||(now-st.t)/1000<st.fade);
+  const dpr=window.devicePixelRatio||1;
+  const cw=Math.max(1,Math.round(pinView.clientWidth*dpr)),ch=Math.max(1,Math.round(pinView.clientHeight*dpr));
+  if(pinView.width!==cw||pinView.height!==ch){pinView.width=cw;pinView.height=ch;}
+  pinVX.fillStyle='#0a0a0e';pinVX.fillRect(0,0,cw,ch);
+  if(pinOK){
+    pinFit=pinFitRect(pinCache.width,pinCache.height,{x:0,y:0,w:cw,h:ch});
+    pinVX.drawImage(pinCache,pinFit.x,pinFit.y,pinFit.w,pinFit.h);
+    drawPinOverlay(pinVX,pinFit,dpr);
+  }
+  requestAnimationFrame(pinLoop);
+}
+function startPinLoop(){
+  const pp=$('#pinPanel');pp.style.display='block';
+  if(!pinLoopOn){pinLoopOn=true;requestAnimationFrame(pinLoop);}
+}
+function sizePinView(){const pp=$('#pinPanel');pinView.style.width=pp.clientWidth+'px';pinView.style.height=Math.max(0,pp.clientHeight-22)+'px';}
+new ResizeObserver(sizePinView).observe($('#pinPanel'));
+function pinPt(e){
+  if(!pinFit||!pinOK) return null;
+  const r=pinView.getBoundingClientRect(),dpr=window.devicePixelRatio||1;
+  const x=((e.clientX-r.left)*dpr-pinFit.x)/pinFit.s,y=((e.clientY-r.top)*dpr-pinFit.y)/pinFit.s;
+  if(x<0||y<0||x>pinCache.width||y>pinCache.height) return null;
+  return{x,y};
+}
+pinView.addEventListener('pointerdown',e=>{
+  const p=pinPt(e);if(!p) return;
+  e.preventDefault();pinView.setPointerCapture(e.pointerId);
+  pinCur={points:[p],t:Date.now(),fade:S.fadeTime,color:S.pointerColor,width:Math.max(3,S.lineWidth),active:true};
+  S.pinLaser.push(pinCur);S.pinCursor=p;
+});
+pinView.addEventListener('pointermove',e=>{
+  const p=pinPt(e);S.pinCursor=p;
+  if(pinCur&&p){pinCur.points.push(p);pinCur.t=Date.now();}
+});
+function pinUp(){if(pinCur){pinCur.active=false;pinCur.t=Date.now();pinCur=null;}}
+pinView.addEventListener('pointerup',pinUp);
+pinView.addEventListener('pointercancel',pinUp);
+pinView.addEventListener('pointerleave',()=>{if(!pinCur) S.pinCursor=null;});
+// Move the panel by its header; minimize to the header
+(()=>{
+  const pp=$('#pinPanel'),hd=$('#pinHead');let mv=null;
+  hd.addEventListener('pointerdown',e=>{
+    if(e.target.id==='pinMin') return;
+    const r=pp.getBoundingClientRect();mv={dx:e.clientX-r.left,dy:e.clientY-r.top};hd.setPointerCapture(e.pointerId);
+  });
+  hd.addEventListener('pointermove',e=>{
+    if(!mv) return;
+    pp.style.right='auto';pp.style.bottom='auto';
+    pp.style.left=Math.max(0,Math.min(window.innerWidth-60,e.clientX-mv.dx))+'px';
+    pp.style.top=Math.max(0,Math.min(window.innerHeight-22,e.clientY-mv.dy))+'px';
+  });
+  hd.addEventListener('pointerup',()=>{mv=null;});
+  let prevH=null;
+  $('#pinMin').onclick=()=>{
+    if(prevH===null){prevH=pp.style.height||pp.offsetHeight+'px';pp.style.height='22px';$('#pinMin').textContent='+';}
+    else{pp.style.height=prevH;prevH=null;$('#pinMin').textContent='–';}
+  };
+})();
+setTimeout(()=>{if(window._isIOSApp){$('#btnPresentAdd').style.display='none';$('#btnPin').style.display='none';}},500);
+
+function presentHTML(mode){
+  return `<!DOCTYPE html><html><head><title>LecturePad</title><style>
+    *{margin:0;padding:0}body{background:#000;height:100vh;overflow:hidden;cursor:none;font-family:sans-serif}
+    canvas{position:absolute;top:0;left:0}
+    #bar{position:fixed;top:10px;left:50%;transform:translateX(-50%);display:flex;gap:6px;align-items:center;padding:6px 10px;background:rgba(30,30,40,.9);border-radius:8px;opacity:0;transition:opacity .3s;z-index:10;font-size:12px;color:#aaa;white-space:nowrap}
+    #bar button{white-space:nowrap;background:#313244;color:#cdd6f4;border:1px solid #45475a;border-radius:5px;padding:4px 10px;cursor:pointer;font-size:12px}
+    #bar button.on{background:#3b9eff;color:#fff;border-color:#3b9eff}
+    #note{color:#f5d642}
+  </style></head><body><canvas id="pc"></canvas>
+  <div id="bar"><button data-m="follow">1 Follow</button><button data-m="pin">2 Pinned</button><button data-m="split">3 Split</button><button id="lay" title="L: top/bottom or left/right">L ⇅</button><button id="fs">F Fullscreen</button><span id="hint">Esc: close</span><span id="note"></span></div>
+  <script>
+    const pc=document.getElementById('pc');const px=pc.getContext('2d');
+    const bar=document.getElementById('bar'),note=document.getElementById('note');
+    const cache=document.createElement('canvas'),cx=cache.getContext('2d');
+    let mode=`+JSON.stringify(mode)+`,cacheOK=false,lastPin=null,hideT=null;
+    const NAMES={follow:'Follow',pin:'Pinned',split:'Split'};
+    // Split layout: auto = pinned area takes what it needs up to half; otherwise r = share given to the pinned area
+    const split={auto:true,r:0.5,vertical:false};
+    let curMode='follow',divPos=-1,divDrag=false,lastA=0;
+    const lay=document.getElementById('lay'),hint=document.getElementById('hint');
+    function updLay(){lay.textContent=split.vertical?'L ⇆':'L ⇅';
+      hint.textContent=mode==='split'?(split.vertical?'Drag divider or ←/→ to resize · 0: auto · Esc: close':'Drag divider or ↑/↓ to resize · 0: auto · Esc: close'):'Esc: close';}
+    lay.onclick=()=>{split.vertical=!split.vertical;split.auto=true;updLay();showBar();};
+    function nudge(d){
+      const W=pc.width,H=pc.height,ext=split.vertical?W:H;
+      if(split.auto) split.r=lastA/ext;
+      split.auto=false;split.r=Math.max(0.1,Math.min(0.9,split.r+d));showBar();
+    }
+    function showBar(){bar.style.opacity='1';document.body.style.cursor='default';clearTimeout(hideT);
+      hideT=setTimeout(()=>{bar.style.opacity='0';document.body.style.cursor='none';},2500);}
+    function setMode(m){mode=m;document.title='LecturePad — '+NAMES[m];
+      document.querySelectorAll('#bar button[data-m]').forEach(b=>b.classList.toggle('on',b.dataset.m===m));updLay();showBar();}
+    document.querySelectorAll('#bar button[data-m]').forEach(b=>b.onclick=()=>setMode(b.dataset.m));
+    function toggleFS(){if(!document.fullscreenElement) document.documentElement.requestFullscreen().catch(()=>{});else document.exitFullscreen();}
+    document.getElementById('fs').onclick=toggleFS;
+    document.addEventListener('mousemove',showBar);
+    function fitRect(sw,sh,box){const s=Math.min(box.w/sw,box.h/sh);const w=sw*s,h=sh*s;return{x:box.x+(box.w-w)/2,y:box.y+(box.h-h)/2,w,h,s};}
+    function drawCursor(S,r,d,dpr){
+      if(!S||S.cursorX<0||S.cursorY<0) return;
+      const scx=d.x+(S.cursorX-r.x)*d.s,scy=d.y+(S.cursorY-r.y)*d.s;
+      if(scx<d.x||scx>d.x+d.w||scy<d.y||scy>d.y+d.h) return;
+      px.save();px.strokeStyle='#3b9eff';px.lineWidth=2*dpr;px.globalAlpha=0.7;
+      const r0=10*dpr;
+      px.beginPath();px.moveTo(scx-r0,scy);px.lineTo(scx+r0,scy);px.stroke();
+      px.beginPath();px.moveTo(scx,scy-r0);px.lineTo(scx,scy+r0);px.stroke();
+      px.beginPath();px.arc(scx,scy,r0,0,Math.PI*2);px.stroke();
+      px.restore();
+    }
+    function sync(){
+      try{
+        const op=window.opener;if(!op||op.closed){close();return;}
+        const src1=op.document.getElementById('pdfCanvas');
+        const src2=op.document.getElementById('drawCanvas');
+        const dpr=window.devicePixelRatio||1;
+        const W=Math.round(window.innerWidth*dpr),H=Math.round(window.innerHeight*dpr);
+        if(pc.width!==W||pc.height!==H){pc.width=W;pc.height=H;}
+        pc.style.width=window.innerWidth+'px';pc.style.height=window.innerHeight+'px';
+        px.fillStyle='#000';px.fillRect(0,0,W,H);
+        const S=op.S,pin=S?S.presPin:null;
+        if(pin!==lastPin){cacheOK=false;lastPin=pin;}
+        // Refresh the pinned snapshot while its page is shown in the main window
+        if(pin&&src1&&src2&&op.presPinLive&&op.presPinLive()){
+          const cw=Math.round(pin.w),ch=Math.round(pin.h);
+          if(cache.width!==cw||cache.height!==ch){cache.width=cw;cache.height=ch;}
+          cx.clearRect(0,0,cw,ch);
+          cx.drawImage(src1,pin.x,pin.y,pin.w,pin.h,0,0,cw,ch);
+          cx.drawImage(src2,pin.x,pin.y,pin.w,pin.h,0,0,cw,ch);
+          cacheOK=true;
+        }
+        const live=!!(pin&&op.presPinLive&&op.presPinLive());
+        let m=mode;
+        if(m!=='follow'&&!cacheOK) m='follow';
+        curMode=m;
+        note.textContent=(mode!=='follow'&&!cacheOK)?'No pinned view yet — press 📌 Pin in the main window':'';
+        const fr=op.visibleCanvasRect?op.visibleCanvasRect():null;
+        function drawFollow(box){
+          if(!fr||!src1||!src2) return;
+          const d=fitRect(fr.w,fr.h,box);
+          px.drawImage(src1,fr.x,fr.y,fr.w,fr.h,d.x,d.y,d.w,d.h);
+          px.drawImage(src2,fr.x,fr.y,fr.w,fr.h,d.x,d.y,d.w,d.h);
+          drawCursor(S,fr,d,dpr);
+        }
+        function drawPinned(box){
+          const d=fitRect(cache.width,cache.height,box);
+          px.drawImage(cache,d.x,d.y,d.w,d.h);
+          if(live) drawCursor(S,pin,d,dpr);
+          if(op.drawPinOverlay) op.drawPinOverlay(px,d,dpr);
+        }
+        if(m==='follow') drawFollow({x:0,y:0,w:W,h:H});
+        else if(m==='pin') drawPinned({x:0,y:0,w:W,h:H});
+        else{
+          // Pinned view first (top or left), the rest follows the main window.
+          // Auto: the pinned view takes the space it needs, up to half; after a drag or arrow key, the chosen share.
+          const gap=Math.round(6*dpr),lw=Math.max(1,Math.round(dpr));
+          px.fillStyle='#555';
+          if(!split.vertical){
+            const a=split.auto?Math.round(Math.min(H*0.5,W*cache.height/cache.width)):Math.round(H*split.r);
+            lastA=a;divPos=a+Math.floor(gap/2);
+            drawPinned({x:0,y:0,w:W,h:a});
+            px.fillRect(0,divPos-Math.floor(lw/2),W,lw);
+            drawFollow({x:0,y:a+gap,w:W,h:H-a-gap});
+          }else{
+            const a=split.auto?Math.round(Math.min(W*0.5,H*cache.width/cache.height)):Math.round(W*split.r);
+            lastA=a;divPos=a+Math.floor(gap/2);
+            drawPinned({x:0,y:0,w:a,h:H});
+            px.fillRect(divPos-Math.floor(lw/2),0,lw,H);
+            drawFollow({x:a+gap,y:0,w:W-a-gap,h:H});
+          }
+        }
+        if(m!=='split') divPos=-1;
+      }catch(e){}
+      requestAnimationFrame(sync);
+    }
+    setMode(mode);
+    sync();
+    // Divider drag
+    function evPos(e){const dpr=window.devicePixelRatio||1;return split.vertical?e.clientX*dpr:e.clientY*dpr;}
+    function nearDiv(e){return curMode==='split'&&divPos>=0&&Math.abs(evPos(e)-divPos)<12*(window.devicePixelRatio||1);}
+    pc.addEventListener('mousedown',e=>{if(nearDiv(e)){divDrag=true;e.preventDefault();}});
+    document.addEventListener('mousemove',e=>{
+      if(divDrag){
+        const ext=split.vertical?pc.width:pc.height;
+        split.auto=false;split.r=Math.max(0.1,Math.min(0.9,evPos(e)/ext));
+      }
+      pc.style.cursor=(divDrag||nearDiv(e))?(split.vertical?'col-resize':'row-resize'):'';
+    });
+    document.addEventListener('mouseup',()=>{divDrag=false;});
+    pc.addEventListener('dblclick',e=>{if(nearDiv(e)){split.auto=true;showBar();}});
+    document.addEventListener('keydown',e=>{
+      if(curMode==='split'){
+        if(!split.vertical&&e.key==='ArrowUp'){e.preventDefault();nudge(-0.05);}
+        if(!split.vertical&&e.key==='ArrowDown'){e.preventDefault();nudge(0.05);}
+        if(split.vertical&&e.key==='ArrowLeft'){e.preventDefault();nudge(-0.05);}
+        if(split.vertical&&e.key==='ArrowRight'){e.preventDefault();nudge(0.05);}
+        if(e.key==='0'){split.auto=true;showBar();}
+      }
+      if(e.key==='l'||e.key==='L'){split.vertical=!split.vertical;split.auto=true;updLay();showBar();}
+      if(e.key==='Escape')close();
+      if(e.key==='f'||e.key==='F') toggleFS();
+      if(e.key==='1') setMode('follow');
+      if(e.key==='2') setMode('pin');
+      if(e.key==='3') setMode('split');
+    });
+  <\/script></body></html>`;
+}
+function openPresentWindow(name,mode,offset){
+  // open on the secondary display (to the right of the main screen); extra windows are staggered
+  const off=offset||0;
+  const w=window.open('',name,'width=1024,height=768,left='+(screen.width+off)+',top='+off);
+  if(!w){alert('Pop-up blocked. Please allow pop-ups.');return null;}
+  w.document.write(presentHTML(mode));
+  w.document.close();
+  presWins.push(w);
+  return w;
+}
 $('#btnPresent').onclick=()=>{
   if(window._isIOSApp){
     // iPad: send message to Swift for external display
@@ -2164,76 +2649,19 @@ $('#btnPresent').onclick=()=>{
     return;
   }
   if(presWin&&!presWin.closed){presWin.focus();return;}
-  presWin=window.open('','LecturePad_Present','width=1024,height=768,left='+screen.width+',top=0');
-  if(!presWin){alert('Pop-up blocked. Please allow pop-ups.');return;}
-  presWin.document.write(`<!DOCTYPE html><html><head><title>LecturePad</title><style>
-    *{margin:0;padding:0}body{background:#000;height:100vh;overflow:hidden;cursor:none}
-    canvas{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%)}
-  </style></head><body><canvas id="pc"></canvas>
-  <script>
-    const pc=document.getElementById('pc');const px=pc.getContext('2d');
-    function sync(){
-      try{
-        const op=window.opener;if(!op||op.closed){close();return;}
-        const src1=op.document.getElementById('pdfCanvas');
-        const src2=op.document.getElementById('drawCanvas');
-        const dc=op.document.getElementById('drawCanvas');
-        if(!src1||!src2||!dc){requestAnimationFrame(sync);return;}
-        const sw=src1.width,sh=src1.height;
-        if(sw<=0||sh<=0){requestAnimationFrame(sync);return;}
-        // Get visible portion via bounding rects
-        const area=op.document.querySelector('.canvas-area');
-        if(!area){requestAnimationFrame(sync);return;}
-        const aR=area.getBoundingClientRect();
-        const dR=dc.getBoundingClientRect();
-        const vL=Math.max(aR.left,dR.left)-dR.left;
-        const vT=Math.max(aR.top,dR.top)-dR.top;
-        const vR=Math.min(aR.right,dR.right)-dR.left;
-        const vB=Math.min(aR.bottom,dR.bottom)-dR.top;
-        const vW=vR-vL,vH=vB-vT;
-        if(vW<=0||vH<=0){requestAnimationFrame(sync);return;}
-        const sx=sw/dR.width,sy=sh/dR.height;
-        const cx=vL*sx,cy=vT*sy,cw=vW*sx,ch=vH*sy;
-        const dpr=window.devicePixelRatio||1;
-        const ww=window.innerWidth*dpr,wh=window.innerHeight*dpr;
-        const fitScale=Math.min(ww/cw,wh/ch);
-        const pw=Math.round(cw*fitScale),ph=Math.round(ch*fitScale);
-        if(pc.width!==pw||pc.height!==ph){pc.width=pw;pc.height=ph;}
-        px.clearRect(0,0,pw,ph);
-        px.drawImage(src1,cx,cy,cw,ch,0,0,pw,ph);
-        px.drawImage(src2,cx,cy,cw,ch,0,0,pw,ph);
-        // Draw cursor
-        const S=op.S;
-        if(S&&S.cursorX>=0&&S.cursorY>=0){
-          const scx=(S.cursorX-cx)/cw*pw,scy=(S.cursorY-cy)/ch*ph;
-          if(scx>=0&&scx<=pw&&scy>=0&&scy<=ph){
-            px.save();px.strokeStyle='#3b9eff';px.lineWidth=2;px.globalAlpha=0.7;
-            const r=10;
-            px.beginPath();px.moveTo(scx-r,scy);px.lineTo(scx+r,scy);px.stroke();
-            px.beginPath();px.moveTo(scx,scy-r);px.lineTo(scx,scy+r);px.stroke();
-            px.beginPath();px.arc(scx,scy,r,0,Math.PI*2);px.stroke();
-            px.restore();
-          }
-        }
-      }catch(e){}
-      requestAnimationFrame(sync);
-    }
-    sync();
-    document.addEventListener('keydown',e=>{
-      if(e.key==='Escape')close();
-      if(e.key==='f'||e.key==='F'){
-        if(!document.fullscreenElement) document.documentElement.requestFullscreen().catch(()=>{});
-        else document.exitFullscreen();
-      }
-    });
-  <\/script></body></html>`);
-  presWin.document.close();
+  presWin=openPresentWindow('LecturePad_Present','follow');
+};
+// Additional Present windows (e.g. a second screen showing the pinned problem)
+$('#btnPresentAdd').onclick=()=>{
+  if(window._isIOSApp) return;
+  openPresentWindow('LecturePad_Present_'+(++presCount),'pin',40*presCount);
 };
 // Clean up on main window close
-window.addEventListener('beforeunload',()=>{if(presWin&&!presWin.closed)presWin.close();if(typeWin&&!typeWin.closed)typeWin.close();});
+window.addEventListener('beforeunload',()=>{if(presWin&&!presWin.closed)presWin.close();presWins.forEach(w=>{if(w&&!w.closed)w.close();});if(typeWin&&!typeWin.closed)typeWin.close();});
 
 /* ── Keys ── */
 document.addEventListener('keydown',e=>{
+  if(S._pinPick&&e.key==='Escape'){e.preventDefault();endPinPick();return;}
   if(e.target===ta||e.target.closest('#ta')||e.target.closest('.rev-box')) return;
   // Space bar continues reveal, Backspace goes back one word
   if(e.key===' '&&REV.active){e.preventDefault();revealNext();return;}
@@ -2299,6 +2727,7 @@ document.addEventListener('keydown',e=>{
   if(e.key==='e'||e.key==='E')setTool('eraser');
   if(e.key==='a'&&!e.metaKey&&!e.ctrlKey)setTool('arrow');
   if(e.key==='c'&&!e.metaKey&&!e.ctrlKey)setTool('circle');
+  if(e.key==='b'&&!e.metaKey&&!e.ctrlKey)setTool('bracket');
   if(e.key==='ArrowLeft')goTo(S.currentPage-1);if(e.key==='ArrowRight')goTo(S.currentPage+1);
 });
 

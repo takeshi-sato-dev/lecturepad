@@ -37,6 +37,7 @@ Alternatively, use the hosted version: https://takeshi-sato-dev.github.io/lectur
 | Ellipse | ⬭ | - | Ellipses. |
 | Rectangle | ▭ | - | Rectangles. |
 | Rounded Rect | ▢ | - | Rounded rectangles. |
+| Bracket | ( ) | B | Brackets: ( ) [ ] { } ⟨ ⟩ 〔 〕 「 」 【 】. Click to place at default size, or drag to fit an area. Both sides, or one side (Left/Right/Top/Bottom; Top/Bottom give over/under braces). |
 | Image | 🖼 | - | Import image. Auto-resize. Move and resize in Select mode. |
 
 ### Tool-Specific Colors
@@ -45,7 +46,7 @@ Each tool remembers its own color independently:
 
 | Tool | Default |
 |------|---------|
-| Pen / Shapes | Red |
+| Pen / Shapes / Brackets | Red |
 | Text | Black |
 | Type | Black |
 | Pointer | Red |
@@ -107,6 +108,24 @@ Persistent question text overlay. Controls are in the Type control window.
 5. **Esc** to close
 
 **Asymmetric display:** Students see only the canvas. All controls, Type boxes, and prepared answers are hidden.
+
+**Multiple screens and pinned views:**
+
+- **＋** (next to Present) opens another Present window, e.g. for a second projector.
+- **📌 Pin**, then drag a rectangle on the page to pin that area (a click without dragging pins the whole visible area; Esc cancels). The selection rectangle is shown only in the main window. **✕** clears the pin.
+- Each Present window has its own mode. Press a key in that window, or move the mouse over it to show the mode bar:
+
+| Key | Mode | Shows |
+|-----|------|-------|
+| 1 | Follow | The main window's visible area (default for the first window) |
+| 2 | Pinned | The pinned area only, enlarged (default for windows opened with ＋) |
+| 3 | Split | Pinned area on top, the main window's visible area below |
+
+In Split mode, drag the divider (or press ↑/↓, ←/→ in the left/right layout) to change how much of the screen the pinned area gets; double-click the divider or press **0** to return to automatic sizing. **L** switches between top/bottom and left/right layouts. The explanation side is enlarged by zooming the main window, as in Follow mode.
+
+While a pin is set, a small **Pinned** preview appears at the bottom right of the main window (drag its header to move it, drag its corner to resize, – to minimize). Pointing on this preview — hover for the cursor, drag for a fading pointer line, click for a dot — is drawn only over the pinned view in Present windows; nothing is added to the page or the Follow view. Line color and fade time follow the Pointer tool settings.
+
+The pinned area keeps showing after you move to another page or tab, so the problem stays visible while you explain on the next page.
 
 ### Select Mode
 
@@ -170,6 +189,7 @@ All numeric controls have both slider and number input, bidirectionally synced.
 | E | Eraser |
 | A | Arrow |
 | C | Circle |
+| B | Bracket |
 | Space | Reveal next word (any tool) |
 | Backspace | Go back one word (Type) |
 | Cmd/Ctrl+Z | Undo |

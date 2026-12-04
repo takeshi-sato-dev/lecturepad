@@ -1,4 +1,4 @@
-const CACHE_NAME = 'lecturepad-v1';
+const CACHE_NAME = 'lecturepad-v2';
 const ASSETS = [
   './LecturePad.html',
   './manifest.json',
