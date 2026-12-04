@@ -240,7 +240,7 @@ Or double-click `start_lecturepad.command` on Mac.
 
 ## Architecture
 
-Single HTML file (~2300 lines), embedded CSS/JS. Dependencies: pdf.js (CDN, cached by service worker), jsPDF (CDN, cached). Two layered canvases (background + annotations). Present via window.opener. Type controls in separate popup window. Rich text via runs-based data model with contentEditable editing. Per-tab state persisted to IndexedDB.
+Single HTML file (~2800 lines), embedded CSS/JS. Dependencies: pdf.js (CDN, cached by service worker), jsPDF (CDN, cached). Two layered canvases (background + annotations). Present windows (one or more) via window.opener. Type controls in separate popup window. Rich text via runs-based data model with contentEditable editing. Per-tab state persisted to IndexedDB.
 
 ## License
 
