@@ -1737,7 +1737,7 @@ function eraseBegin(){
   const pg=S.currentPage;
   if(!S.undoStack[pg])S.undoStack[pg]=[];
   const st=S.undoStack[pg],cur=JSON.stringify(S.annotations[pg]||[]);
-  if(!(st.length?JSON.stringify(st[st.length-1])===cur:cur==='[]')) st.push(JSON.parse(cur));
+  if(!(st.length?anKey(st[st.length-1])===anKey(S.annotations[pg]):cur==='[]')) st.push(JSON.parse(cur));
   S._eraseBefore=cur;
 }
 function eraseEnd(){
@@ -1849,9 +1849,28 @@ function pushAn(a){
   S.redoStack[pg]=[];
   autoSave();
 }
+// Page content as a string for comparison, leaving out values that drawing fills in by itself
+// (keys starting with "_", and a text wrap width that still equals its automatic value)
+function anKey(arr){
+  return JSON.stringify(arr||[],function(k,v){
+    if(k&&k[0]==='_') return undefined;
+    if(k==='wrapW'&&this&&this.type==='text'){
+      const auto=(dC.width-this.x-10)>50?dC.width-this.x-10:dC.width;
+      if(Math.abs(v-auto)<0.5) return undefined;
+    }
+    return v;
+  });
+}
 function undo(){
   const pg=S.currentPage,st=S.undoStack[pg];if(!st||!st.length)return;
   if(!S.redoStack[pg])S.redoStack[pg]=[];
+  // A change that was not recorded (move, text edit, paste, delete, resize, scale...) is undone on its own,
+  // by going back to the last recorded state, instead of also removing the step before it
+  if(anKey(S.annotations[pg])!==anKey(st[st.length-1])){
+    S.redoStack[pg].push(JSON.parse(JSON.stringify(S.annotations[pg]||[])));
+    S.annotations[pg]=JSON.parse(JSON.stringify(st[st.length-1]));
+    replay();autoSave();return;
+  }
   S.redoStack[pg].push(JSON.parse(JSON.stringify(S.annotations[pg])));
   st.pop();
   S.annotations[pg]=st.length>0?JSON.parse(JSON.stringify(st[st.length-1])):[];
