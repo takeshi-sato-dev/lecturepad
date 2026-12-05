@@ -1688,7 +1688,7 @@ function finStr(){
   }
   if(!curStr||curStr.points.length<2||!curStr.started){curStr=null;S.drawing=false;return;}
   if(curStr.isLaser){curStr.timestamp=performance.now();curStr.fadeTime=S.fadeTime;S.laserStrokes.push(curStr);startLA();}
-  else pushAn(curStr);
+  else{pushAn(curStr);if(curStr.arrow) replay();} // replay draws the arrowhead of a freehand arrow
   curStr=null;S.drawing=false;
 }
 dC.addEventListener('mouseup',finStr);
