@@ -37,7 +37,8 @@ Alternatively, use the hosted version: https://takeshi-sato-dev.github.io/lectur
 | Ellipse | ⬭ | - | Ellipses. |
 | Rectangle | ▭ | - | Rectangles. |
 | Rounded Rect | ▢ | - | Rounded rectangles. |
-| Bracket | ( ) | B | Brackets: ( ) [ ] { } ⟨ ⟩ 〔 〕 「 」 【 】. Click to place at default size, or drag to fit an area. Both sides, or one side (Left/Right/Top/Bottom; Top/Bottom give over/under braces). |
+| Bracket | ( ) | B | Brackets: ( ) [ ] { } ⟨ ⟩ 〔 〕 「 」 【 】. Click on a text to fit the bracket to it (multi-line text included), click elsewhere for a default size, or drag to fit an area. Both sides, or one side (Left/Right/Top/Bottom; Top/Bottom give over/under braces). |
+| Freehand arrow | ↝ | W | Freehand line with an arrowhead at the end. |
 | Image | 🖼 | - | Import image. Auto-resize. Move and resize in Select mode. |
 
 ### Tool-Specific Colors
@@ -46,7 +47,7 @@ Each tool remembers its own color independently:
 
 | Tool | Default |
 |------|---------|
-| Pen / Shapes / Brackets | Red |
+| Pen / Shapes / Brackets / Freehand arrow | Red |
 | Text | Black |
 | Type | Black |
 | Pointer | Red |
@@ -190,6 +191,7 @@ All numeric controls have both slider and number input, bidirectionally synced.
 | A | Arrow |
 | C | Circle |
 | B | Bracket |
+| W | Freehand arrow |
 | Space | Reveal next word (any tool) |
 | Backspace | Go back one word (Type) |
 | Cmd/Ctrl+Z | Undo |

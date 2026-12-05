@@ -105,6 +105,7 @@
   <button class="b" id="btnRect" title="Rectangle">▭</button>
   <button class="b" id="btnRRect" title="Rounded Rectangle">▢</button>
   <button class="b" id="btnBracket" title="Bracket (B)">( )</button>
+  <button class="b" id="btnFArrow" title="Freehand arrow (W)">↝</button>
   <button class="b" id="btnImg" title="Insert image">🖼</button>
   <input type="file" id="imgInput" accept="image/*" style="display:none">
   <div class="sep"></div>
@@ -439,7 +440,7 @@ window.REV=null; // will be set after REV is defined
 const SHAPES=['line','arrow','circle','ellipse','rect','rrect','bracket'];
 S.bracketKind='paren';S.bracketSide='both';
 function toolColorKey(t){
-  if(t==='pen'||SHAPES.includes(t)) return 'penColor';
+  if(t==='pen'||t==='farrow'||SHAPES.includes(t)) return 'penColor';
   if(t==='text') return 'textColor';
   if(t==='reveal') return 'typeColor';
   if(t==='laser') return 'pointerColor';
@@ -479,8 +480,8 @@ function setTool(t){
   // Don't destroy reveal state - just stop auto timer. User can resume by switching back to reveal.
   if(t!=='reveal') stopRevealAuto();
   if(t!=='select'){selectHover=-1;S.selectSet.clear();S.scaleSnap=null;$('#scaleG').style.display='none';$('#btnLock').style.display='none';}
-  ['btnSelect','btnPen','btnLaser','btnText','btnReveal','btnEraser','btnLine','btnArrow','btnCircle','btnEllipse','btnRect','btnRRect','btnBracket'].forEach(id=>$('#'+id).classList.remove('on'));
-  const m={select:'btnSelect',pen:'btnPen',laser:'btnLaser',text:'btnText',reveal:'btnReveal',eraser:'btnEraser',line:'btnLine',arrow:'btnArrow',circle:'btnCircle',ellipse:'btnEllipse',rect:'btnRect',rrect:'btnRRect',bracket:'btnBracket'};
+  ['btnSelect','btnPen','btnLaser','btnText','btnReveal','btnEraser','btnLine','btnArrow','btnCircle','btnEllipse','btnRect','btnRRect','btnBracket','btnFArrow'].forEach(id=>$('#'+id).classList.remove('on'));
+  const m={select:'btnSelect',pen:'btnPen',laser:'btnLaser',text:'btnText',reveal:'btnReveal',eraser:'btnEraser',line:'btnLine',arrow:'btnArrow',circle:'btnCircle',ellipse:'btnEllipse',rect:'btnRect',rrect:'btnRRect',bracket:'btnBracket',farrow:'btnFArrow'};
   if(m[t]) $('#'+m[t]).classList.add('on');
   dC.style.cursor=t==='select'?'default':t==='text'||t==='reveal'?'text':t==='eraser'?'grab':'crosshair';
   $('#fadeG').style.display=t==='laser'?'flex':'none';
@@ -581,6 +582,7 @@ $('#btnLine').onclick=()=>setTool('line');$('#btnArrow').onclick=()=>setTool('ar
 $('#btnCircle').onclick=()=>setTool('circle');$('#btnEllipse').onclick=()=>setTool('ellipse');
 $('#btnRect').onclick=()=>setTool('rect');$('#btnRRect').onclick=()=>setTool('rrect');
 $('#btnBracket').onclick=()=>setTool('bracket');
+$('#btnFArrow').onclick=()=>setTool('farrow');
 $$('#bracketBar .bk').forEach(b=>b.onclick=()=>{
   S.bracketKind=b.dataset.kind;
   $$('#bracketBar .bk').forEach(x=>x.classList.toggle('on',x===b));
@@ -869,7 +871,7 @@ function wrapRuns(ctx,runs,maxW,font,fontSize){
   // Now process paragraph by paragraph
   let curPara=[];
   function flushPara(){
-    if(curPara.length===0){result.push([{text:'',color:'#1a1a1a',bold:false,italic:false}]);return;}
+    if(curPara.length===0){const e=[{text:'',color:'#1a1a1a',bold:false,italic:false}];e.paraEnd=true;result.push(e);return;}
     // Word-wrap the paragraph segments
     // Tokenize each segment into words (preserving CJK as single chars)
     const tokens=[];// {text, color, bold, italic, isSpace}
@@ -910,6 +912,8 @@ function wrapRuns(ctx,runs,maxW,font,fontSize){
       }
     }
     pushLine();
+    // the last line of each paragraph is not stretched by justify
+    if(result.length) result[result.length-1].paraEnd=true;
     curPara=[];
   }
   for(const seg of flatSegs){
@@ -1112,13 +1116,27 @@ function drawSelBox(a,isHover){
   }
   dX.restore();
 }
+// Arrowhead at the end of a freehand stroke; the direction is taken over the last stretch of the path
+function drawStrokeArrowHead(ctx,a,r){
+  r=r||1;const pts=a.points,n=pts.length;if(n<2) return;
+  const end=pts[n-1],hl=Math.max(12,a.lineWidth*4);
+  let k=n-2;while(k>0&&Math.hypot(end.x-pts[k].x,end.y-pts[k].y)<hl*0.8) k--;
+  const ang=Math.atan2(end.y-pts[k].y,end.x-pts[k].x);
+  const ex=end.x*r,ey=end.y*r,h=hl*r;
+  ctx.beginPath();
+  ctx.moveTo(ex,ey);ctx.lineTo(ex-h*Math.cos(ang-0.4),ey-h*Math.sin(ang-0.4));
+  ctx.moveTo(ex,ey);ctx.lineTo(ex-h*Math.cos(ang+0.4),ey-h*Math.sin(ang+0.4));
+  ctx.stroke();
+}
 function drawStr(a,fade){
   if(a.points.length<2) return;
   const f=fade!==undefined?fade:1;
   dX.save();dX.globalAlpha=a.alpha*f;dX.strokeStyle=a.color;dX.lineWidth=a.lineWidth;dX.lineCap='round';dX.lineJoin='round';
   dX.beginPath();dX.moveTo(a.points[0].x,a.points[0].y);
   for(let i=1;i<a.points.length;i++) dX.lineTo(a.points[i].x,a.points[i].y);
-  dX.stroke();dX.restore();
+  dX.stroke();
+  if(a.arrow) drawStrokeArrowHead(dX,a,1);
+  dX.restore();
 }
 function drawCanvasCursor(){
   if(S.cursorX<0||S.cursorY<0) return;
@@ -1172,7 +1190,7 @@ function drawTxt(a){
       dX.font=(r.italic?'italic ':'')+(r.bold?'bold ':'')+a.fontSize+'px '+a.font;
       totalW+=dX.measureText(r.text).width;
     });
-    if(a.align==='justify'&&i<lines.length-1){
+    if(a.align==='justify'&&i<lines.length-1&&!lineRuns.paraEnd){
       // Justify: distribute extra space between words
       // Collect all words across runs with their styles
       const wordEntries=[];
@@ -1296,6 +1314,25 @@ function bracketBox(d){
   const D=bracketDepth(d.kind,L);
   const by=side==='top'?cy-D:cy;
   return{x1:left,y1:by,x2:left+L,y2:by+D};
+}
+// A click (no drag) on a text annotation: size the bracket to the drawn letters of that text
+function bracketFitText(d){
+  if(Math.hypot(d.x2-d.x1,d.y2-d.y1)>MIN_STROKE) return null;
+  const an=S.annotations[S.currentPage]||[];
+  for(let i=an.length-1;i>=0;i--){
+    const a=an[i];if(a.type!=='text') continue;
+    const L=a._inkL!==undefined?a._inkL:a.x,R=a._inkR!==undefined?a._inkR:a.x+(a._w||200);
+    const T=a.y,B=a.y+(a._h||a.fontSize*1.25)+a.fontSize*0.25;
+    if(d.x1<L-6||d.x1>R+6||d.y1<T-6||d.y1>B+6) continue;
+    const pad=Math.max(4,a.fontSize*0.15),side=d.side||'both';
+    if(side==='both'){const D=bracketDepth(d.kind,B-T+2*pad);return{x1:L-pad-D,y1:T-pad,x2:R+pad+D,y2:B+pad};}
+    if(side==='left'){const D=bracketDepth(d.kind,B-T+2*pad);return{x1:L-pad-D,y1:T-pad,x2:L-pad,y2:B+pad};}
+    if(side==='right'){const D=bracketDepth(d.kind,B-T+2*pad);return{x1:R+pad,y1:T-pad,x2:R+pad+D,y2:B+pad};}
+    const D=bracketDepth(d.kind,R-L+2*pad);
+    if(side==='top') return{x1:L-pad,y1:T-pad-D,x2:R+pad,y2:T-pad};
+    return{x1:L-pad,y1:B+pad,x2:R+pad,y2:B+pad+D};
+  }
+  return null;
 }
 // One bracket glyph. T(u,v) maps u (along the edge, 0..L) and v (depth, 0 = outer, D = inner) to canvas.
 function bracketGlyph(ctx,kind,T,L,D,flip,lw){
@@ -1526,6 +1563,7 @@ dC.addEventListener('mousedown',e=>{
   }
   S.drawing=true;const pos=gP(e);
   curStr={type:'stroke',color:S.color,lineWidth:S.lineWidth,alpha:S.alpha,points:[pos],isLaser:S.tool==='laser',started:false};
+  if(S.tool==='farrow') curStr.arrow=true;
   S.lastX=pos.x;S.lastY=pos.y;
 });
 
@@ -1603,7 +1641,7 @@ dC.addEventListener('mousemove',e=>{
     else drawShape({type:'shape',...shapeDrag}); // preview
     return;
   }
-  if((S.tool==='pen'||S.tool==='laser')&&curStr){
+  if((S.tool==='pen'||S.tool==='laser'||S.tool==='farrow')&&curStr){
     const pos=gP(e);
     if(!curStr.started){
       const d=Math.hypot(pos.x-curStr.points[0].x,pos.y-curStr.points[0].y);
@@ -1637,7 +1675,7 @@ function finStr(){
   }
   if(S.tool==='text'&&textDrag){if(!textDrag.moved) openEditText(textDrag.idx);textDrag=null;S.drawing=false;return;}
   if(S.tool==='bracket'&&shapeDrag){
-    const b=bracketBox(shapeDrag);
+    const b=bracketFitText(shapeDrag)||bracketBox(shapeDrag);
     pushAn({type:'shape',shape:'bracket',kind:shapeDrag.kind,side:shapeDrag.side,x1:b.x1,y1:b.y1,x2:b.x2,y2:b.y2,color:shapeDrag.color,lineWidth:shapeDrag.lineWidth,alpha:shapeDrag.alpha});
     shapeDrag=null;S.drawing=false;replay();return;
   }
@@ -1990,7 +2028,7 @@ $('#btnZI').onclick=()=>{S.zoom=Math.min(3,+(S.zoom+0.25).toFixed(2));updZ();};
 $('#btnZO').onclick=()=>{S.zoom=Math.max(0.25,+(S.zoom-0.25).toFixed(2));updZ();};
 
 /* ── Save ── */
-function renderAnToCtx(ctx,annots,ratio){annots.forEach(a=>{if(a.type==='stroke'&&a.points.length>=2){ctx.save();ctx.globalAlpha=a.alpha;ctx.strokeStyle=a.color;ctx.lineWidth=a.lineWidth*ratio;ctx.lineCap='round';ctx.lineJoin='round';ctx.beginPath();ctx.moveTo(a.points[0].x*ratio,a.points[0].y*ratio);for(let i=1;i<a.points.length;i++)ctx.lineTo(a.points[i].x*ratio,a.points[i].y*ratio);ctx.stroke();ctx.restore();}if(a.type==='text'){ensureRuns(a);ctx.save();ctx.globalAlpha=1.0;const sz=a.fontSize*ratio;const ww=a.wrapW?(a.wrapW*ratio):(ctx.canvas.width-a.x*ratio-10);const maxW=ww>50?ww:ctx.canvas.width;const lhm=a.lh||1.25;const lh=a.fontSize*lhm;const lines=wrapRuns(ctx,a.runs,maxW,a.font,sz);lines.forEach((lineRuns,i)=>{const ly=(a.y+(i+1)*lh)*ratio;let totalW=0;lineRuns.forEach(r=>{ctx.font=(r.italic?'italic ':'')+(r.bold?'bold ':'')+sz+'px '+a.font;totalW+=ctx.measureText(r.text).width;});if(a.align==='justify'&&i<lines.length-1){const wordEntries=[];for(const r of lineRuns){const words=r.text.split(/(\s+)/);for(const w of words){if(w)wordEntries.push({text:w,color:r.color,bold:r.bold,italic:r.italic,isSpace:/^\s+$/.test(w)});}}const nonSpaceWords=wordEntries.filter(w=>!w.isSpace);if(nonSpaceWords.length>1){let tww=0;nonSpaceWords.forEach(w=>{ctx.font=(w.italic?'italic ':'')+(w.bold?'bold ':'')+sz+'px '+a.font;tww+=ctx.measureText(w.text).width;});const gap=(maxW-tww)/(nonSpaceWords.length-1);let wx=a.x*ratio;for(const w of wordEntries){if(w.isSpace)continue;ctx.fillStyle=w.color;ctx.font=(w.italic?'italic ':'')+(w.bold?'bold ':'')+sz+'px '+a.font;ctx.fillText(w.text,wx,ly);wx+=ctx.measureText(w.text).width+gap;}}else{let wx=a.x*ratio;lineRuns.forEach(r=>{ctx.fillStyle=r.color;ctx.font=(r.italic?'italic ':'')+(r.bold?'bold ':'')+sz+'px '+a.font;ctx.fillText(r.text,wx,ly);wx+=ctx.measureText(r.text).width;});}}else{let offsetX=0;if(a.align==='center')offsetX=(maxW-totalW)/2;else if(a.align==='right')offsetX=maxW-totalW;let wx=a.x*ratio+offsetX;lineRuns.forEach(r=>{ctx.fillStyle=r.color;ctx.font=(r.italic?'italic ':'')+(r.bold?'bold ':'')+sz+'px '+a.font;ctx.fillText(r.text,wx,ly);wx+=ctx.measureText(r.text).width;});}});ctx.restore();}if(a.type==='shape'){drawShape(a,ctx,ratio);}if(a.type==='image'){drawImg(a,ctx,ratio);}});}
+function renderAnToCtx(ctx,annots,ratio){annots.forEach(a=>{if(a.type==='stroke'&&a.points.length>=2){ctx.save();ctx.globalAlpha=a.alpha;ctx.strokeStyle=a.color;ctx.lineWidth=a.lineWidth*ratio;ctx.lineCap='round';ctx.lineJoin='round';ctx.beginPath();ctx.moveTo(a.points[0].x*ratio,a.points[0].y*ratio);for(let i=1;i<a.points.length;i++)ctx.lineTo(a.points[i].x*ratio,a.points[i].y*ratio);ctx.stroke();if(a.arrow)drawStrokeArrowHead(ctx,a,ratio);ctx.restore();}if(a.type==='text'){ensureRuns(a);ctx.save();ctx.globalAlpha=1.0;const sz=a.fontSize*ratio;const ww=a.wrapW?(a.wrapW*ratio):(ctx.canvas.width-a.x*ratio-10);const maxW=ww>50?ww:ctx.canvas.width;const lhm=a.lh||1.25;const lh=a.fontSize*lhm;const lines=wrapRuns(ctx,a.runs,maxW,a.font,sz);lines.forEach((lineRuns,i)=>{const ly=(a.y+(i+1)*lh)*ratio;let totalW=0;lineRuns.forEach(r=>{ctx.font=(r.italic?'italic ':'')+(r.bold?'bold ':'')+sz+'px '+a.font;totalW+=ctx.measureText(r.text).width;});if(a.align==='justify'&&i<lines.length-1&&!lineRuns.paraEnd){const wordEntries=[];for(const r of lineRuns){const words=r.text.split(/(\s+)/);for(const w of words){if(w)wordEntries.push({text:w,color:r.color,bold:r.bold,italic:r.italic,isSpace:/^\s+$/.test(w)});}}const nonSpaceWords=wordEntries.filter(w=>!w.isSpace);if(nonSpaceWords.length>1){let tww=0;nonSpaceWords.forEach(w=>{ctx.font=(w.italic?'italic ':'')+(w.bold?'bold ':'')+sz+'px '+a.font;tww+=ctx.measureText(w.text).width;});const gap=(maxW-tww)/(nonSpaceWords.length-1);let wx=a.x*ratio;for(const w of wordEntries){if(w.isSpace)continue;ctx.fillStyle=w.color;ctx.font=(w.italic?'italic ':'')+(w.bold?'bold ':'')+sz+'px '+a.font;ctx.fillText(w.text,wx,ly);wx+=ctx.measureText(w.text).width+gap;}}else{let wx=a.x*ratio;lineRuns.forEach(r=>{ctx.fillStyle=r.color;ctx.font=(r.italic?'italic ':'')+(r.bold?'bold ':'')+sz+'px '+a.font;ctx.fillText(r.text,wx,ly);wx+=ctx.measureText(r.text).width;});}}else{let offsetX=0;if(a.align==='center')offsetX=(maxW-totalW)/2;else if(a.align==='right')offsetX=maxW-totalW;let wx=a.x*ratio+offsetX;lineRuns.forEach(r=>{ctx.fillStyle=r.color;ctx.font=(r.italic?'italic ':'')+(r.bold?'bold ':'')+sz+'px '+a.font;ctx.fillText(r.text,wx,ly);wx+=ctx.measureText(r.text).width;});}});ctx.restore();}if(a.type==='shape'){drawShape(a,ctx,ratio);}if(a.type==='image'){drawImg(a,ctx,ratio);}});}
 
 $('#btnSave').onclick=async()=>{
   try{
@@ -2728,6 +2766,7 @@ document.addEventListener('keydown',e=>{
   if(e.key==='a'&&!e.metaKey&&!e.ctrlKey)setTool('arrow');
   if(e.key==='c'&&!e.metaKey&&!e.ctrlKey)setTool('circle');
   if(e.key==='b'&&!e.metaKey&&!e.ctrlKey)setTool('bracket');
+  if(e.key==='w'&&!e.metaKey&&!e.ctrlKey)setTool('farrow');
   if(e.key==='ArrowLeft')goTo(S.currentPage-1);if(e.key==='ArrowRight')goTo(S.currentPage+1);
 });
 
