@@ -51,7 +51,7 @@ LecturePad has been used in English composition and pharmaceutical science cours
 
 # AI Usage Disclosure
 
-Generative AI (Claude, Anthropic; Claude Opus models) was used to implement in JavaScript the features specified by the author and to edit the English of this manuscript. The software concept, the architecture, the specification of every feature and the pedagogical rationale come from the author, based on more than twenty years of teaching. The author tested each change in class, reviewed and modified all AI-generated code and text, and takes full responsibility for the software and the manuscript.
+Generative AI (Claude, Anthropic; Claude Opus models) was used to write the JavaScript code from the design and specifications of the author, and to edit the English of this manuscript. The software concept, the architecture, the specification of every feature and the pedagogical rationale come from the author, based on more than twenty years of teaching. The author tested each version in class, reviewed and modified all AI-generated code and text, and takes full responsibility for the software and the manuscript.
 
 # Software Availability and Use
 
