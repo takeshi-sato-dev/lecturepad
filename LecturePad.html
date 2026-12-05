@@ -938,6 +938,7 @@ function mergeLineRuns(tokens){
 
 /* ── Render ── */
 async function renderPage(){
+  if(S.workspace==='whiteboard'||S.pdf) ensureUndoBase(S.currentPage);
   S._rendering=(S._rendering||0)+1;
   try{
   if(S.workspace==='whiteboard'){
@@ -1840,10 +1841,16 @@ ta.addEventListener('input',()=>{if(S.editIdx>=0) replay();}); // update Present
 ta.addEventListener('blur',()=>{setTimeout(()=>{if(tov.style.display==='none')return;if(commitGuard)return;if(ta.textContent.trim())commitText();else{S.editIdx=-1;hideTO();replay();}},200);});
 
 /* ── Annotations, Undo/Redo ── */
+// The first entry of a page's undo history is the state the page had when it was shown
+// (new, restored from auto-save, loaded from a session). Undo never goes back past it.
+function ensureUndoBase(pg){
+  if(!S.undoStack[pg])S.undoStack[pg]=[];
+  if(!S.undoStack[pg].length) S.undoStack[pg].push(JSON.parse(JSON.stringify(S.annotations[pg]||[])));
+}
 function pushAn(a){
   const pg=S.currentPage;
   if(!S.annotations[pg])S.annotations[pg]=[];
-  if(!S.undoStack[pg])S.undoStack[pg]=[];
+  ensureUndoBase(pg);
   S.annotations[pg].push(a);
   S.undoStack[pg].push(JSON.parse(JSON.stringify(S.annotations[pg])));
   S.redoStack[pg]=[];
@@ -1871,6 +1878,7 @@ function undo(){
     S.annotations[pg]=JSON.parse(JSON.stringify(st[st.length-1]));
     replay();autoSave();return;
   }
+  if(st.length<2) return; // already at the state the page was shown with
   S.redoStack[pg].push(JSON.parse(JSON.stringify(S.annotations[pg])));
   st.pop();
   S.annotations[pg]=st.length>0?JSON.parse(JSON.stringify(st[st.length-1])):[];
@@ -1886,7 +1894,7 @@ function redo(){
 }
 $('#btnUndo').onclick=undo;
 $('#btnRedo').onclick=redo;
-$('#btnClear').onclick=()=>{const pg=S.currentPage;if(!S.annotations[pg]||!S.annotations[pg].length)return;if(!S.undoStack[pg])S.undoStack[pg]=[];if(!S.redoStack[pg])S.redoStack[pg]=[];S.redoStack[pg].push(JSON.parse(JSON.stringify(S.annotations[pg])));S.annotations[pg]=S.annotations[pg].filter(a=>a.locked);S.undoStack[pg].push(JSON.parse(JSON.stringify(S.annotations[pg])));replay();autoSave();};
+$('#btnClear').onclick=()=>{const pg=S.currentPage;if(!S.annotations[pg]||!S.annotations[pg].length)return;ensureUndoBase(pg);if(!S.redoStack[pg])S.redoStack[pg]=[];S.redoStack[pg].push(JSON.parse(JSON.stringify(S.annotations[pg])));S.annotations[pg]=S.annotations[pg].filter(a=>a.locked);S.undoStack[pg].push(JSON.parse(JSON.stringify(S.annotations[pg])));replay();autoSave();};
 $('#btnClearAll').onclick=()=>{const t=Object.values(S.annotations).reduce((s,a)=>s+a.length,0);if(!t)return;if(!confirm('Clear all annotations on every page?'))return;for(const pg in S.annotations){S.annotations[pg]=S.annotations[pg].filter(a=>a.locked);}S.undoStack={};S.redoStack={};S.laserStrokes=[];replay();autoSave();};
 
 /* ── Session Save/Load (JSON file, no browser storage) ── */
