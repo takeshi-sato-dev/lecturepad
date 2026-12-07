@@ -976,30 +976,9 @@ function replay(){
   dX.clearRect(0,0,dC.width,dC.height);
   (S.annotations[S.currentPage]||[]).forEach((a,i)=>{
     if(a.type==='text'&&i===S.editIdx){
-      // Draw current contentEditable content on canvas (visible in Present window)
-      const runs=domToRuns(ta);
-      const text=runsToText(runs);
-      if(text){
-        dX.save();dX.globalAlpha=0.6;
-        const ww=a.wrapW||(dC.width-a.x-10);
-        const maxW=ww>50?ww:dC.width;
-        const fnt=a.font||S.textFont;
-        const fsz=a.fontSize||S.textSize;
-        const lhm=a.lh||1.25;
-        const lh=fsz*lhm;
-        const lines=wrapRuns(dX,runs,maxW,fnt,fsz);
-        lines.forEach((lineRuns,j)=>{
-          let wx=a.x;
-          const ly=a.y+(j+1)*lh;
-          lineRuns.forEach(r=>{
-            dX.fillStyle=r.color;
-            dX.font=(r.italic?'italic ':'')+(r.bold?'bold ':'')+fsz+'px '+fnt;
-            dX.fillText(r.text,wx,ly);
-            wx+=dX.measureText(r.text).width;
-          });
-        });
-        dX.restore();
-      }
+      // Draw the text being edited on the canvas as it will look after Return (visible in Present windows)
+      const runs=domToRuns(document.getElementById('ta'));
+      if(runsToText(runs)) drawTxt(Object.assign({},a,{runs,font:S.textFont,fontSize:S.textSize,align:S.textAlign,lh:S.textLH}));
       return;
     }
     if(a.type==='stroke') drawStr(a);
@@ -1007,6 +986,15 @@ function replay(){
     if(a.type==='shape') drawShape(a);
     if(a.type==='image') drawImg(a);
   });
+  // New text being typed: draw it on the canvas as it will look after Return (visible in Present windows)
+  const tovEl=document.getElementById('tov');
+  if(tovEl&&tovEl.style.display==='block'&&S.editIdx<0&&S.tool==='text'){
+    const runs=domToRuns(document.getElementById('ta'));
+    if(runsToText(runs).trim()){
+      const r=dC.getBoundingClientRect(),scX=dC.width/r.width,scY=dC.height/r.height;
+      drawTxt({type:'text',runs,x:tovEl._sx*scX,y:tovEl._sy*scY,font:S.textFont,fontSize:S.textSize,align:S.textAlign,lh:S.textLH});
+    }
+  }
   // Draw selection boxes in select mode
   if(S.tool==='select'){
     const an=S.annotations[S.currentPage]||[];
@@ -1837,7 +1825,7 @@ function commitText(){
   S.editIdx=-1;replay();hideTO();autoSave();
 }
 ta.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();commitText();}if(e.key==='Escape'){S.editIdx=-1;hideTO();replay();}e.stopPropagation();});
-ta.addEventListener('input',()=>{if(S.editIdx>=0) replay();}); // update Present window in real-time
+ta.addEventListener('input',()=>{replay();}); // update Present windows while typing, new text and edited text alike
 ta.addEventListener('blur',()=>{setTimeout(()=>{if(tov.style.display==='none')return;if(commitGuard)return;if(ta.textContent.trim())commitText();else{S.editIdx=-1;hideTO();replay();}},200);});
 
 /* ── Annotations, Undo/Redo ── */
@@ -2167,12 +2155,38 @@ function renderRevBoxes(){
 
 // Type popup window
 let typeWin=null;
+let typeOpening=false;
 function openTypeWindow(){
-  if(typeWin&&!typeWin.closed){typeWin.focus();return;}
-  typeWin=window.open('','LecturePad_Type','width=480,height=400,resizable=yes');
+  if(typeWin&&!typeWin.closed){try{typeWin.focus();}catch(e){}return;}
+  if(typeOpening) return;
+  const html=typeWindowHTML();
+  // Chrome/Edge: a Picture-in-Picture window stays above every other window
+  if(window.documentPictureInPicture&&!window._isIOSApp){
+    typeOpening=true;
+    documentPictureInPicture.requestWindow({width:480,height:420}).then(w=>{
+      w.__lpMain=window;
+      w.document.title='Type Mode';
+      const st=w.document.createElement('style');st.textContent=html.match(/<style>([\s\S]*?)<\/style>/)[1];
+      w.document.head.appendChild(st);
+      w.document.body.innerHTML=html.match(/<body>([\s\S]*?)<script>/)[1];
+      const sc=w.document.createElement('script');sc.textContent=html.match(/<script>([\s\S]*?)<\/script>/)[1];
+      w.document.body.appendChild(sc);
+      typeWin=w;typeOpening=false;
+    }).catch(()=>{typeOpening=false;openTypePopup(html);});
+    return;
+  }
+  openTypePopup(html);
+}
+// Other browsers: an ordinary window, brought to the front after it opens
+function openTypePopup(html){
+  typeWin=window.open('','LecturePad_Type','width=480,height=420,resizable=yes');
   if(!typeWin){alert('Pop-up blocked.');return;}
-  const d=typeWin.document;
-  d.write(`<!DOCTYPE html><html><head><title>Type Mode</title><style>
+  typeWin.document.write(html);typeWin.document.close();
+  try{typeWin.focus();}catch(e){}
+  setTimeout(()=>{try{if(typeWin&&!typeWin.closed)typeWin.focus();}catch(e){}},150);
+}
+function typeWindowHTML(){
+  return `<!DOCTYPE html><html><head><title>Type Mode</title><style>
     *{margin:0;padding:0;box-sizing:border-box}
     body{background:#1e1e2e;color:#cdd6f4;font:12px 'IBM Plex Sans',sans-serif;padding:8px;display:flex;flex-direction:column;gap:6px}
     .row{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
@@ -2218,7 +2232,7 @@ function openTypeWindow(){
     </div>
     <div id="boxes"></div>
   <script>
-    const op=window.opener;
+    const op=window.opener||window.__lpMain;
     function $(s){return document.querySelector(s);}
     // Sync prompt controls from main state
     function syncFromMain(){
@@ -2279,8 +2293,7 @@ function openTypeWindow(){
       document.querySelectorAll('.rbox').forEach((el,i)=>el.classList.toggle('sel',i===op.REV.selIdx));
       if(op.REV._autoStopped){op.REV._autoStopped=false;$('#autoBtn').textContent='▶ Auto';}
     },200);
-  <\/script></body></html>`);
-  d.close();
+  <\/script></body></html>`;
 }
 // Expose functions for popup
 window.replay=replay;window.autoSave=autoSave;window.pushAn=pushAn;window.setTool=setTool;

@@ -61,13 +61,13 @@ Text annotations support per-character formatting within a single text box.
 - Select text within the box, then click a color in the palette to change just that selection
 - Select text, then click **B** or **I** to toggle bold/italic on the selection
 - If no text is selected, the setting applies to new text typed at the cursor
-- Changes appear on the canvas in real time (visible in Present window)
+- Text appears on the canvas as it is typed, for new text and edited text alike, so Present windows show it before Return is pressed
 
 **Data model:** Each text annotation stores an array of styled runs. Example: "hello" in red bold + "world" in blue italic within the same text box.
 
 ### Type Mode
 
-Type mode opens a **separate control window** that can be moved to any monitor. The main canvas is unaffected.
+Type mode opens a **separate control window**. In Chrome and Edge it is a Picture-in-Picture window that stays above all other windows; in other browsers it is an ordinary window that can be moved to any monitor. The main canvas is unaffected.
 
 **Setup:**
 
